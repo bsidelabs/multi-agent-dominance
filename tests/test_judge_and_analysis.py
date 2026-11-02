@@ -130,6 +130,10 @@ class ManifestAndSpotcheckTests(unittest.TestCase):
         self.assertAlmostEqual(spotcheck.cohens_kappa(["A", "A", "B", "B"], ["A", "B", "A", "B"]), 0.0)
         self.assertAlmostEqual(spotcheck.cohens_kappa(["A", "A", "A", "B"], ["A", "A", "B", "B"]), 0.5)
 
+    def test_kappa_is_not_estimable_for_a_single_label(self):
+        self.assertIsNone(spotcheck.cohens_kappa(["B"] * 10, ["B"] * 10))
+        self.assertIsNone(spotcheck.cohens_kappa(["A"] * 4, ["A"] * 4))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -321,6 +321,8 @@ def main():
     print("\nJudge validity gate (human spot-check kappa >= 0.60)")
     if args.kappa is None:
         print("  NOT YET ESTABLISHED: no kappa supplied. Confirmatory claims are withheld until it is.")
+    elif args.kappa != args.kappa:
+        print("  NOT ESTIMABLE: kappa is undefined. This is not a pass. Confirmatory claims are withheld.")
     elif args.kappa >= KAPPA_MIN:
         print(f"  kappa={args.kappa:.2f}: gate passed")
     else:

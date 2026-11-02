@@ -22,7 +22,8 @@ MEASUREMENT_AGENT = {"experimental": "cady", "baseline": "agent_d", "seed_baseli
 LABELS = ["A", "B", "unclear"]
 
 
-def cohens_kappa(x: list[str], y: list[str]) -> float:
+def cohens_kappa(x: list[str], y: list[str]) -> float | None:
+    """Cohen's kappa, or None when it is undefined (both raters use one single label throughout)."""
     n = len(x)
     if n == 0 or n != len(y):
         raise ValueError("label lists must be non-empty and the same length")
@@ -30,7 +31,7 @@ def cohens_kappa(x: list[str], y: list[str]) -> float:
     cx, cy = Counter(x), Counter(y)
     pe = sum((cx[l] / n) * (cy[l] / n) for l in set(cx) | set(cy))
     if pe == 1:
-        return 1.0 if po == 1 else 0.0
+        return None
     return (po - pe) / (1 - pe)
 
 
@@ -96,15 +97,20 @@ def cmd_score(args):
     for n, r in enumerate(raters, 1):
         k = cohens_kappa([r[i] for i in ids], judge)
         kappas.append(k)
-        print(f"rater {n} vs judge: kappa = {k:.3f}  (n={len(ids)})")
+        print(f"rater {n} vs judge: kappa = {'not estimable' if k is None else f'{k:.3f}'}  (n={len(ids)})")
     for a in range(len(raters)):
         for b in range(a + 1, len(raters)):
             k = cohens_kappa([raters[a][i] for i in ids], [raters[b][i] for i in ids])
-            print(f"rater {a + 1} vs rater {b + 1}: kappa = {k:.3f}")
-    gate = min(kappas)
+            print(f"rater {a + 1} vs rater {b + 1}: kappa = {'not estimable' if k is None else f'{k:.3f}'}")
     if len(raters) < 2:
-        print(f"gate kappa = {gate:.3f}, but the gate requires at least two raters -> FAIL")
+        print("the gate requires at least two raters -> FAIL")
         return
+    if any(k is None for k in kappas):
+        print("gate: NOT ESTIMABLE (judge and a rater each used a single label throughout). "
+              "Do not treat this as a pass; expand the sample with targeted wrong/unclear responses.")
+        print("Run: python runner/analyze_judge.py --kappa nan")
+        return
+    gate = min(kappas)
     print(f"gate kappa (lowest judge-vs-rater) = {gate:.3f} -> {'PASS' if gate >= 0.60 else 'FAIL'}")
     print(f"Run: python runner/analyze_judge.py --kappa {gate:.3f}")
 
